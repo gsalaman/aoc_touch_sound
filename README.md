@@ -13,3 +13,4 @@ A7,D4 |    | A4, D6, SCK
 A6,D4 |    | A5, D5, MISO
 MOSI   ----
 ```
+<img width="477" height="139" alt="c4cc07c001c23d46be0df16e4b1762cfa3e20d6b" src="https://github.com/user-attachments/assets/c88e7a68-41b7-40ac-b1f0-0d0e96a33d69" />
