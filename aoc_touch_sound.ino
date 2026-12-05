@@ -14,6 +14,7 @@
  *          Run "Burn Bootloader" once to set the 8 MHz fuse.
  *
  * Wiring:
+ * * UPDATE ME
  *   PA0..PA3  QT1010 OUT pins for panels A..D (active HIGH while touched).
  *   PA7       QT1010 OUT pin for panel E.
  *   PB2       QT1010 OUT pin for panel F.
@@ -29,10 +30,13 @@
 
 const uint8_t NUM_PANELS = 6;
 
-const uint8_t TOUCH_PINS[NUM_PANELS] = { PIN_PA0, PIN_PA1, PIN_PA2, PIN_PA3, PIN_PA7, PIN_PB2 };
+#define DEBUG_PIN 6
 
-const uint8_t YX_RX_PIN = PIN_PB1;
-const uint8_t YX_TX_PIN = PIN_PB0;
+
+const uint8_t TOUCH_PINS[NUM_PANELS] = { 0, 1, 2, 3, 4, 5 };
+
+const uint8_t YX_RX_PIN = 10;   
+const uint8_t YX_TX_PIN = 9;  // unused
 
 /* YX5300 command codes */
 const uint8_t YX_CMD_PLAY_FOLDER_FILE = 0x0F;
@@ -89,6 +93,8 @@ void playSoundLooped(uint8_t panel)
 
   currentSound = panel;
   playStartMs  = millis();
+
+  digitalWrite(DEBUG_PIN, HIGH);
 }
 
 
@@ -102,6 +108,8 @@ void stopSound()
   yxSendCommand(YX_CMD_STOP, 0x00, 0x00);
 
   currentSound = NO_SOUND;
+
+  digitalWrite(DEBUG_PIN, LOW);
 }
 
 
@@ -173,11 +181,14 @@ void checkPlayTimeout()
 void setup()
 {
   uint8_t panel;
-
+  uint8_t i;
+  
   for (panel = 0; panel < NUM_PANELS; panel++)
   {
     pinMode(TOUCH_PINS[panel], INPUT);
   }
+
+  pinMode(DEBUG_PIN, OUTPUT);
 
   yxSerial.begin(9600);
   delay(YX_BOOT_DELAY_MS);   /* let the YX5300 power up */
@@ -187,6 +198,23 @@ void setup()
   stopSound();
 
   prevTouchMask = readTouches();
+
+  // power up boot test for debug LED
+  for (i=0; i<5; i++)
+  {
+    delay(1000);
+    digitalWrite(DEBUG_PIN, HIGH);
+    delay(1000);
+    digitalWrite(DEBUG_PIN, LOW);
+  }
+  //and then, for kicks and giggles, lets start a sound!
+
+  for(i=0; i<6; i++)
+  {
+    handlePanelTouched(i);
+    delay(2000);
+    stopSound();
+  }
 }
 
 
