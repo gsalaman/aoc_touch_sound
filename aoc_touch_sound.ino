@@ -28,12 +28,14 @@
 
 #include <SoftwareSerial.h>
 
-const uint8_t NUM_PANELS = 6;
+#define NUM_PANELS 6
 
 #define DEBUG_PIN 6
 
 
 const uint8_t TOUCH_PINS[NUM_PANELS] = { 0, 1, 2, 3, 4, 5 };
+
+#define VOLUME_PIN A7
 
 const uint8_t YX_RX_PIN = 10;   
 const uint8_t YX_TX_PIN = 9;  // unused
@@ -45,6 +47,7 @@ const uint8_t YX_CMD_SELECT_DEVICE    = 0x09;
 const uint8_t YX_CMD_STOP             = 0x16;
 const uint8_t YX_DEVICE_TF_CARD       = 0x02;
 const uint8_t YX_SOUND_FOLDER         = 0x01;
+const uint8_t YX_CMD_SET_VOLUME       = 0x06;
 
 const uint8_t NO_SOUND = 0xFF;   /* value of currentSound when nothing is playing */
 
@@ -94,7 +97,7 @@ void playSoundLooped(uint8_t panel)
   currentSound = panel;
   playStartMs  = millis();
 
-  digitalWrite(DEBUG_PIN, HIGH);
+  //digitalWrite(DEBUG_PIN, HIGH);
 }
 
 
@@ -109,7 +112,7 @@ void stopSound()
 
   currentSound = NO_SOUND;
 
-  digitalWrite(DEBUG_PIN, LOW);
+  //digitalWrite(DEBUG_PIN, LOW);
 }
 
 
@@ -171,6 +174,20 @@ void checkPlayTimeout()
   }
 }
 
+uint8_t last_vol = 0;
+void checkVolume()
+{
+  uint8_t current_vol;
+  uint16_t analog_volume;
+  
+  analog_volume = analogRead(VOLUME_PIN);
+  current_vol = map(analog_volume, 0, 1023, 0, 30);
+  if (current_vol != last_vol)
+  {
+    yxSendCommand(YX_CMD_SET_VOLUME, 0x00, current_vol);
+    last_vol = current_vol;
+  }
+}
 
 /*
  * setup
@@ -187,8 +204,8 @@ void setup()
   {
     pinMode(TOUCH_PINS[panel], INPUT);
   }
-
-  pinMode(DEBUG_PIN, OUTPUT);
+  
+  //pinMode(DEBUG_PIN, OUTPUT);
 
   yxSerial.begin(9600);
   delay(YX_BOOT_DELAY_MS);   /* let the YX5300 power up */
@@ -200,14 +217,17 @@ void setup()
   prevTouchMask = readTouches();
 
   // power up boot test for debug LED
-  for (i=0; i<5; i++)
+#if 0
+for (i=0; i<5; i++)
   {
     delay(1000);
     digitalWrite(DEBUG_PIN, HIGH);
     delay(1000);
     digitalWrite(DEBUG_PIN, LOW);
   }
+  
   //and then, for kicks and giggles, lets start a sound!
+#endif
 
   for(i=0; i<6; i++)
   {
@@ -215,6 +235,7 @@ void setup()
     delay(2000);
     stopSound();
   }
+
 }
 
 
@@ -241,5 +262,8 @@ void loop()
   checkPlayTimeout();
 
   prevTouchMask = touchMask;
+
+  checkVolume();
+  
   delay(LOOP_DELAY_MS);
 }
